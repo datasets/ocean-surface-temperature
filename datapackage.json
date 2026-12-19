@@ -177,7 +177,11 @@
             "axis": {
               "title": null,
               "format": "%b",
-              "grid": false
+              "grid": false,
+              "tickCount": {
+                "interval": "month",
+                "step": 1
+              }
             }
           },
           "y": {
