@@ -1,0 +1,45 @@
+# Re-downloads Climate Reanalyzer's daily world sea surface temperature series and rebuilds data/*.csv.
+# The series updates daily with a one-day lag, so this runs weekly (Mondays 06:41 UTC).
+# The fetch fails loudly on an HTTP error; the build fails on an unexpected layout; the data gate (datasets/datapressr)
+# blocks a shrunk or broken file. When the data changed it commits to main; once a month (first Monday) it also opens an
+# issue for an agent to update the quoted figures.
+name: update
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch the Climate Reanalyzer series
+        run: ./scripts/fetch.sh
+      - name: Build CSVs
+        run: python3 scripts/build.py
+      - uses: datasets/datapressr/.github/actions/data-gate@main
+      - name: Commit to main when the data changed; monthly, flag the quoted figures for an agent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/; then
+            echo "Data unchanged; nothing to do"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ archive/
+          git commit -m "Rebuild from new Climate Reanalyzer data"
+          git push origin HEAD:main
+          if [ "$(date -u +%d)" -le 7 ]; then
+            gh issue create --title "ocean-surface-temperature refreshed on $(date -u +%F): update the quoted figures" --body "New daily values are on main (data gate passed). For an agent (no human review needed): update README.md (lede, What stands out: record day, current-year mean against the previous record year, record days by year, latest anomaly; at year end, the year's rank) and the datapackage.json description and view title, and fact-check each changed number against data/."
+          fi

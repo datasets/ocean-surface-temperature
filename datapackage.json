@@ -1,0 +1,247 @@
+{
+  "name": "ocean-surface-temperature",
+  "title": "World Ocean Surface Temperature, Daily since 1981",
+  "description": "The world's ocean surface reached 21.18°C on 26 August 2026, the warmest day in NOAA's satellite-based OISST record, which starts in 1981, and 2026 will be the warmest year in the record, ahead of 2024. Daily average sea surface temperature of the world ocean between 60°S and 60°N since September 1981, with the difference from the 1991-2020 average for each day and yearly means, from NOAA's OISST v2.1 as averaged by Climate Reanalyzer (University of Maine).",
+  "status": "monitored",
+  "version": "2026.12.0",
+  "keywords": [
+    "sea surface temperature daily",
+    "world ocean temperature record",
+    "global SST 2026",
+    "ocean temperature by day of year",
+    "NOAA OISST",
+    "Climate Reanalyzer SST",
+    "ocean warming",
+    "marine heatwave",
+    "sea surface temperature anomaly",
+    "warmest ocean on record",
+    "60S-60N average SST",
+    "climate change oceans"
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0 (Climate Reanalyzer content); the underlying NOAA OISST data are US Government public domain. Credit Climate Reanalyzer, Climate Change Institute, University of Maine, and NOAA OISST v2.1.",
+      "path": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Climate Reanalyzer (Climate Change Institute, University of Maine), Daily Sea Surface Temperature, World (60°S-60°N)",
+      "path": "https://climatereanalyzer.org/clim/sst_daily/"
+    },
+    {
+      "title": "NOAA NCEI, Optimum Interpolation Sea Surface Temperature (OISST) v2.1",
+      "path": "https://www.ncei.noaa.gov/products/optimum-interpolation-sst"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "weekly",
+    "workflow": ".github/workflows/update.yml",
+    "maxLagDays": 21,
+    "gate": {
+      "resources": {
+        "daily": {
+          "key": [
+            "date"
+          ],
+          "maxKeyLoss": 0,
+          "minRows": 16500
+        },
+        "annual": {
+          "key": [
+            "year"
+          ],
+          "maxKeyLoss": 0,
+          "minRows": 45
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "path": "data/ocean-surface-temperature-daily.csv",
+      "name": "daily",
+      "title": "World ocean surface temperature, one row per day since 1 September 1981",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "date",
+            "type": "date",
+            "description": "Day."
+          },
+          {
+            "name": "year",
+            "type": "integer",
+            "description": "Year of the date."
+          },
+          {
+            "name": "day_of_year",
+            "type": "integer",
+            "description": "Day of the year, 1 to 366."
+          },
+          {
+            "name": "sst",
+            "type": "number",
+            "description": "Average sea surface temperature of the world ocean from 60°S to 60°N, in °C, weighted by area (cosine of latitude)."
+          },
+          {
+            "name": "anomaly_1991_2020",
+            "type": "number",
+            "description": "Difference in °C from Climate Reanalyzer's 1991-2020 average for the same day of the year (matched by day-of-year slot), computed here."
+          },
+          {
+            "name": "preliminary",
+            "type": "boolean",
+            "description": "True for the latest days, which NOAA marks preliminary until it publishes final values (here from 22 November 2026 at retrieval); they tend to run slightly warm."
+          }
+        ],
+        "primaryKey": [
+          "date"
+        ]
+      }
+    },
+    {
+      "path": "data/ocean-surface-temperature-annual.csv",
+      "name": "annual",
+      "title": "World ocean surface temperature, yearly mean since 1982",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "year",
+            "type": "integer",
+            "description": "Year."
+          },
+          {
+            "name": "sst",
+            "type": "number",
+            "description": "Mean of the daily values in the year, in °C (year to date for the current year)."
+          },
+          {
+            "name": "days",
+            "type": "integer",
+            "description": "Number of days with a value."
+          },
+          {
+            "name": "complete",
+            "type": "boolean",
+            "description": "False for the current, unfinished year."
+          }
+        ],
+        "primaryKey": [
+          "year"
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "sst-by-year",
+      "title": "2026 will be the warmest year on record for the world's ocean surface",
+      "description": "Average sea surface temperature of the world ocean (60°S-60°N) for each day of the year, one line per year since 1982. 1982-2022 in grey; the last four years in colour. The latest weeks of 2026 are preliminary.",
+      "resources": [
+        "daily"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 360,
+        "transform": [
+          {
+            "filter": "datum.year >= 1982"
+          },
+          {
+            "calculate": "datum.year >= 2023 ? '' + datum.year : '1982-2022'",
+            "as": "period"
+          },
+          {
+            "calculate": "datetime(2000, 0, datum.day_of_year)",
+            "as": "day"
+          }
+        ],
+        "mark": {
+          "type": "line",
+          "strokeWidth": 1.2,
+          "interpolate": "monotone"
+        },
+        "encoding": {
+          "x": {
+            "field": "day",
+            "type": "temporal",
+            "timeUnit": "monthdate",
+            "axis": {
+              "title": null,
+              "format": "%b",
+              "grid": false
+            }
+          },
+          "y": {
+            "field": "sst",
+            "type": "quantitative",
+            "scale": {
+              "zero": false,
+              "domain": [
+                19.6,
+                21.4
+              ]
+            },
+            "axis": {
+              "title": "Sea surface temperature (°C)"
+            }
+          },
+          "detail": {
+            "field": "year",
+            "type": "nominal"
+          },
+          "color": {
+            "field": "period",
+            "type": "nominal",
+            "title": null,
+            "scale": {
+              "domain": [
+                "1982-2022",
+                "2023",
+                "2024",
+                "2025",
+                "2026"
+              ],
+              "range": [
+                "#d1d5db",
+                "#fdba74",
+                "#f97316",
+                "#b91c1c",
+                "#111827"
+              ]
+            }
+          },
+          "strokeWidth": {
+            "condition": {
+              "test": "datum.year >= 2023",
+              "value": 2.2
+            },
+            "value": 1
+          },
+          "tooltip": [
+            {
+              "field": "date",
+              "type": "temporal",
+              "title": "Date",
+              "timeUnit": "utcyearmonthdate"
+            },
+            {
+              "field": "sst",
+              "type": "quantitative",
+              "format": ".2f",
+              "title": "°C"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
