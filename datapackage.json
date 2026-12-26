@@ -96,7 +96,7 @@
           {
             "name": "preliminary",
             "type": "boolean",
-            "description": "True for the latest days, which NOAA marks preliminary until it publishes final values (here from 22 November 2026 at retrieval); they tend to run slightly warm."
+            "description": "True for the latest days, which NOAA marks preliminary until it publishes final values; they tend to run slightly warm."
           }
         ],
         "primaryKey": [
